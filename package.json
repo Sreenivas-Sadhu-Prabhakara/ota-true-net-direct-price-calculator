@@ -1,0 +1,6 @@
+{
+  "name": "ota-true-net-direct-price-calculator",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

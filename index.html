@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>OTA true-net &amp; direct-price calculator for homestays · Open MSME</title>
+  <meta name="description" content="See what a booking really pays you after commission, tax on the commission, payment fees and withholding — and the range of direct prices that leaves both you and the guest better off. Free, offline, for homestays and small hotels in India and the Philippines.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="OTA true-net &amp; direct-price calculator for homestays · Open MSME">
+  <meta property="og:description" content="Commission, tax on commission, payment fees and withholding — line by line — plus the direct-price band that beats the channel for guest and owner alike.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">OTA true net</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Tourism &amp; hospitality · India &amp; Philippines</div>
+        <h1>What a booking really pays you</h1>
+        <p class="lede">The channel shows a headline rate. Commission, the tax the channel charges on
+          that commission, the payment fee and any collection at source all land somewhere else. This
+          works the whole chain line by line — in the order <em>you</em> say it happens — and then shows
+          the band of direct prices that leaves both you and the guest better off.</p>
+        <div class="who">
+          <span class="pill">Homestays &amp; small hotels</span>
+          <span class="pill">Every rate is yours to enter</span>
+          <span class="pill">Nothing leaves your browser</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="cols calc">
+        <section class="card">
+          <h2>One booking, one channel</h2>
+
+          <div class="field">
+            <label id="market-label">Market</label>
+            <div class="seg" role="group" aria-labelledby="market-label">
+              <button type="button" data-market="IN" aria-pressed="true">₹ India</button>
+              <button type="button" data-market="PH" aria-pressed="false">₱ Philippines</button>
+            </div>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="channel">Channel <span class="hint">your label for it</span></label>
+              <div class="inp">
+                <input type="text" id="channel" maxlength="40" placeholder="e.g. the OTA's name" value="">
+              </div>
+            </div>
+            <div class="field">
+              <label for="tariff">Room tariff per night <span class="hint">before room tax</span></label>
+              <div class="inp has-pre">
+                <span class="pre cursym">₹</span>
+                <input type="text" id="tariff" inputmode="decimal" placeholder="3,000" value="">
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="roomTaxRate">Room tax you charge the guest <span class="hint" id="h-roomtax">GST on the room tariff — check current rules</span></label>
+            <div class="inp has-suf">
+              <input type="text" id="roomTaxRate" inputmode="decimal" placeholder="e.g. 12" value="">
+              <span class="suf">%</span>
+            </div>
+          </div>
+
+          <h3 class="sec">What the channel takes</h3>
+
+          <div class="row2">
+            <div class="field">
+              <label for="commissionRate">Commission <span class="hint">your contract</span></label>
+              <div class="inp has-suf">
+                <input type="text" id="commissionRate" inputmode="decimal" placeholder="e.g. 18" value="">
+                <span class="suf">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="commissionBase">…charged on</label>
+              <select id="commissionBase">
+                <option value="gross">the guest total (tariff + room tax)</option>
+                <option value="net">the tariff only (before room tax)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" id="taxOnCommission">
+              <span id="h-commtax">Channel charges tax on its commission — count it as a cost</span>
+            </label>
+            <p class="hint sub">Leave it off if you claim that tax back as input credit. The choice changes your net, so it is yours to make.</p>
+          </div>
+
+          <div class="field" id="commtax-field" hidden>
+            <label for="commissionTaxRate">Tax on the commission <span class="hint">check current rules</span></label>
+            <div class="inp has-suf">
+              <input type="text" id="commissionTaxRate" inputmode="decimal" placeholder="e.g. 18" value="">
+              <span class="suf">%</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="withholdingRate"><span id="h-withholding">Tax collected at source by the channel</span> <span class="hint">check current rules</span></label>
+            <div class="row2">
+              <div class="inp has-suf">
+                <input type="text" id="withholdingRate" inputmode="decimal" placeholder="e.g. 1" value="">
+                <span class="suf">%</span>
+              </div>
+              <select id="withholdingBase" aria-label="Withholding charged on">
+                <option value="net">on the tariff only</option>
+                <option value="gross">on the guest total</option>
+              </select>
+            </div>
+          </div>
+
+          <h3 class="sec">Payment fee on this booking</h3>
+
+          <div class="row2">
+            <div class="field">
+              <label for="gatewayRate">Fee <span class="hint">0 if the channel absorbs it</span></label>
+              <div class="inp has-suf">
+                <input type="text" id="gatewayRate" inputmode="decimal" placeholder="e.g. 2" value="">
+                <span class="suf">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="gatewayFixed">…plus a fixed amount</label>
+              <div class="inp has-pre">
+                <span class="pre cursym">₹</span>
+                <input type="text" id="gatewayFixed" inputmode="decimal" placeholder="0" value="">
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="gatewayBase">Fee charged on</label>
+            <select id="gatewayBase">
+              <option value="guest">the guest total — before the channel's cut</option>
+              <option value="payout">the payout — what the channel remits to you</option>
+            </select>
+          </div>
+
+          <h3 class="sec">If the guest books direct</h3>
+
+          <div class="row2">
+            <div class="field">
+              <label for="directGatewayRate">Your own payment fee</label>
+              <div class="inp has-suf">
+                <input type="text" id="directGatewayRate" inputmode="decimal" placeholder="e.g. 2" value="">
+                <span class="suf">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="directGatewayFixed">…plus a fixed amount</label>
+              <div class="inp has-pre">
+                <span class="pre cursym">₹</span>
+                <input type="text" id="directGatewayFixed" inputmode="decimal" placeholder="0" value="">
+              </div>
+            </div>
+          </div>
+          <p class="hint sub">Cash or bank transfer: enter 0 and 0. A direct booking carries no channel
+            commission, no tax on that commission and no collection at source by an operator.</p>
+
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" id="confirmed">
+              <span>I have checked every rate above against my own channel contract and the current tax rules.</span>
+            </label>
+          </div>
+
+          <div class="btnrow">
+            <button class="btn ghost" id="reset" type="button">Clear the form</button>
+          </div>
+        </section>
+
+        <section class="card sticky">
+          <h2>Your true net</h2>
+
+          <div id="stamp" class="note" role="status">Rates unconfirmed — working draft</div>
+
+          <div class="result-primary">
+            <div class="k">True net per booking</div>
+            <div class="v" id="net-main">—</div>
+            <div class="sub" id="net-sub">Enter the rates to see a net.</div>
+          </div>
+
+          <div id="blocked" class="note">
+            <strong>No net yet.</strong>
+            <p id="blocked-why">Nothing has been entered.</p>
+            <ul id="blocked-list"></ul>
+          </div>
+
+          <div id="errors" class="note" hidden></div>
+
+          <table class="breakdown" id="chain-table" hidden>
+            <tbody id="chain"></tbody>
+          </table>
+
+          <p class="hint sub" id="chain-foot" hidden>Each line is rounded to whole
+            <span class="minorunit">paise</span>, half away from zero, before the next deduction is taken
+            from it. The net is the guest total less every line above, so nothing is lost to rounding.</p>
+
+          <div class="btnrow">
+            <button class="btn ghost" id="add" type="button">Add to the comparison</button>
+            <button class="btn ghost" id="print" type="button">Print / Save PDF</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>The direct price is a band, not a number</h2>
+        <p class="hint sub">Any direct price above your break-even and below what the guest pays on the
+          channel today makes <em>both</em> of you better off. Where to sit inside that band is a
+          commercial decision — your occupancy, your repeat guests, your nerve — not arithmetic.</p>
+
+        <div id="band-empty" class="note">Enter the rates above to see the band.</div>
+
+        <div id="band-body" hidden>
+          <div class="row2 bandrow">
+            <div class="result-primary">
+              <div class="k">Floor — your break-even direct price</div>
+              <div class="v" id="band-floor">—</div>
+              <div class="sub">tariff <span id="band-floor-tariff">—</span> · below this you would earn
+                less than the channel pays you</div>
+            </div>
+            <div class="result-primary">
+              <div class="k">Ceiling — what the guest pays on the channel</div>
+              <div class="v" id="band-ceil">—</div>
+              <div class="sub">tariff <span id="band-ceil-tariff">—</span> · above this the guest is
+                better off booking the channel</div>
+            </div>
+          </div>
+
+          <div class="note" id="band-width">—</div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="directTariff">Your direct tariff <span class="hint">anywhere in the band</span></label>
+              <div class="inp has-pre">
+                <span class="pre cursym">₹</span>
+                <input type="text" id="directTariff" inputmode="decimal" value="">
+              </div>
+            </div>
+          </div>
+
+          <div class="who" id="band-at"></div>
+
+          <table class="breakdown">
+            <tbody id="direct-chain"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Channels side by side</h2>
+        <p class="hint sub">Add each channel after you have entered its own commission and fees. The rows
+          live in this browser tab only — nothing is saved, nothing is sent anywhere.</p>
+        <div class="tablescroll">
+        <table class="breakdown" id="compare-table" hidden>
+          <thead>
+            <tr>
+              <th>Channel</th><th class="num">Guest pays</th><th class="num">Commission</th>
+              <th class="num">True net</th><th class="num">You keep</th><th class="num">Direct floor</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="compare"></tbody>
+        </table>
+        </div>
+        <p id="compare-empty" class="hint sub">No channels added yet.</p>
+      </section>
+
+      <section class="prose">
+        <h2>How the chain works</h2>
+        <p>The order is the whole point. The same five deductions, taken in a different order or on a
+          different base, give a different net — and the difference is real money, not a rounding
+          quibble. So every base is a choice you make here, not a convention this tool assumes.</p>
+        <ol class="steps">
+          <li><strong>Room tax</strong> — your own output tax on the tariff. The guest pays it on top;
+            you remit it. It was never your money, so it appears twice: once as what the guest pays,
+            once as what leaves again.</li>
+          <li><strong>Commission</strong> — on the guest total, or on the tariff before room tax.
+            Commission charged on the tax-inclusive total costs you commission on tax you do not keep.</li>
+          <li><strong>Tax on the commission</strong> — the channel invoices you for its fee, with tax on
+            that fee. Count it as a cost, or leave it out if you claim it back as input credit.</li>
+          <li><strong>Collection at source</strong> — anything the channel deducts and deposits against
+            your account, on the tariff or on the guest total.</li>
+          <li><strong>Payment fee</strong> — on the guest total, or on the payout the channel actually
+            remits. On a payout base the fee moves whenever anything above it moves.</li>
+          <li><strong>True net</strong> — the guest total less every line above.</li>
+        </ol>
+
+        <h2>And the band</h2>
+        <p>Your break-even direct price is the lowest price at which a direct booking — no commission, no
+          tax on commission, no collection at source, but your own payment fee and the same room tax —
+          still nets you what the channel nets you. The ceiling is simply what the guest pays on the
+          channel today. Between the two, both sides gain; the split is yours to choose.</p>
+        <p>The floor is found by solving the direct chain in whole <span class="minorunit">paise</span>,
+          not by a formula, so the rounding in the answer is the same rounding you will see on the
+          statement. If the floor lands at or above the ceiling, the tool says so plainly instead of
+          offering a price: with a low commission and a high payment fee of your own, direct can be the
+          worse deal.</p>
+
+        <details class="assumptions">
+          <summary>What this tool assumes — and what it refuses to assume</summary>
+          <p><strong>No rate is shipped with this tool.</strong> Commission varies by channel, by
+            contract and by how much visibility you buy. Room tax on accommodation is set by statute,
+            has slab structures tied to the tariff itself, and has changed more than once. A plausible
+            number in a blank field is worse than a blank field, so every rate here starts empty, and
+            with any rate blank the tool shows no net at all — not a zero.</p>
+          <p><strong>Named rules.</strong> In India the relevant heads are output GST on accommodation,
+            GST charged by the channel on its commission (often available to you as input credit), and
+            tax collected at source by an e-commerce operator. In the Philippines they are VAT or
+            percentage tax on the room, VAT on the channel's commission, and withholding by the
+            channel. This tool names those heads; it states no rate, threshold, slab boundary or
+            section number for any of them. Confirm each against the current notification or circular,
+            or with your accountant, before you price on it.</p>
+          <p><strong>Money.</strong> Every figure is held as whole paise or centavos — never a decimal
+            fraction — and every percentage is applied and rounded <em>half away from zero</em> to a
+            whole minor unit before the next deduction is taken from it, which is how a commission
+            invoice and a payout statement round. The net is the guest total minus the lines above it,
+            so no rounding residue is quietly absorbed anywhere.</p>
+          <p><strong>Per booking, per night.</strong> One room, one night, one channel. It does not model
+            length-of-stay discounts, cancellation and no-show revenue, the channel's own guest-facing
+            service fee, promotions and genius-style discounts, commission on extras, rate parity
+            clauses in your contract, or the cost of the direct demand you would have to create. Those
+            change the picture and none of them are in here.</p>
+          <p><strong>Rate parity.</strong> Many channel contracts restrict advertising a lower public
+            price than the channel's. Read yours. This tool does arithmetic; it does not know your
+            contract and it is not advice on whether you may use the number.</p>
+          <p><strong>Your data.</strong> Everything runs in this page. No network calls, no storage, no
+            analytics. Close the tab and the numbers are gone — the comparison rows included.</p>
+        </details>
+
+        <div class="note">A working calculation, not tax advice and not a compliance check. The rates are
+          yours; so is the decision.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/net.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

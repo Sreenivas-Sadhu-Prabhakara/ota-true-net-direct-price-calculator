@@ -1,0 +1,15 @@
+:root{--tool:#0f766e}
+
+/* The handful of rules this tool adds to the shared sheet: a section rule inside a card,
+   a checkbox row, a hint paragraph that sits outside a .field, and the small line under a
+   breakdown label that names the rate and base each amount came from. */
+section.card h3.sec{margin:22px 0 12px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+label.check{display:flex;gap:9px;align-items:flex-start;font-size:.88rem;font-weight:500;color:var(--ink-2)}
+label.check input{flex:none;margin:3px 0 0;width:16px;height:16px;accent-color:var(--tool)}
+p.hint.sub{margin:6px 0 0;font-size:.82rem;color:var(--ink-3)}
+.breakdown .rule{display:block;font-family:var(--mono);font-size:.74rem;color:var(--ink-3)}
+.breakdown td .rm{font:inherit;font-size:.78rem;cursor:pointer;border:none;background:none;color:var(--ink-3);padding:0;text-decoration:underline}
+.bandrow .result-primary{margin-bottom:0}
+.bandrow .v{font-size:1.5rem}
+.tablescroll{overflow-x:auto}
+.tablescroll table{min-width:540px}
