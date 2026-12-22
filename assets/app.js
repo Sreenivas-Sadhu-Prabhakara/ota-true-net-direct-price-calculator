@@ -49,6 +49,12 @@
     byId("h-roomtax").textContent = m.roomTax + " — check current rules";
     byId("h-commtax").textContent = m.commissionTax + " — count it as a cost";
     byId("h-withholding").textContent = m.withholding;
+    var rules = N.RULES[market];
+    byId("rule-roomtax").textContent = rules.roomTax;
+    byId("rule-commtax").textContent = rules.commissionTax;
+    byId("rule-withholding").textContent = rules.withholding;
+    byId("roomTaxRate").placeholder = "e.g. " + rules.roomTaxExample;
+    byId("withholdingRate").placeholder = "e.g. " + rules.withholdingExample;
     var btns = document.querySelectorAll("[data-market]");
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-market") === market ? "true" : "false");
@@ -101,7 +107,14 @@
       (v.gatewayFixed > 0n ? ", plus " + money(v.gatewayFixed) : ""),
       -c.gatewayFee, "");
     addRow(tb, "− Room tax you remit", "never your money — it passes through you", -c.roomTax, "");
+    addRow(tb, "Cash you keep now", null, c.cash, "sub");
+    addRow(tb, "+ Tax held back at source", "credited to your tax account, so it is still yours", c.withholding, "");
     addRow(tb, "True net per booking", null, c.net, "total");
+
+    var notes = byId("rule-notes");
+    notes.textContent = "";
+    show(notes, r.notes.length > 0);
+    for (var i = 0; i < r.notes.length; i++) notes.appendChild(el("p", null, r.notes[i]));
 
     byId("net-main").textContent = money(c.net);
     byId("net-main").classList.toggle("neg", c.net < 0n);
@@ -177,6 +190,9 @@
       pills.appendChild(el("span", "pill", "Outside the band — one of you is worse off here"));
     }
 
+    show(byId("direct-note"), !!r.directNote);
+    byId("direct-note").textContent = r.directNote;
+
     var d = pt.direct, tb = byId("direct-chain");
     addRow(tb, "Direct tariff", "your price, before room tax", d.tariff, "");
     addRow(tb, "Room tax charged to the guest", rate(r.input.roomTaxRate) + " of the tariff", d.roomTax, "");
@@ -237,6 +253,7 @@
       byId("net-sub").textContent = "No net is shown until every rate is entered.";
       show(byId("chain-table"), false);
       show(byId("chain-foot"), false);
+      show(byId("rule-notes"), false);
       byId("chain").textContent = "";
       byId("blocked").hidden = false;
       byId("blocked-why").textContent = r.missing.length
@@ -311,13 +328,14 @@
     for (var n = 0; n < FIELDS.length; n++) byId(FIELDS[n]).value = "";
     byId("channel").value = "";
     byId("directTariff").value = "";
-    byId("taxOnCommission").checked = false;
+    byId("taxOnCommission").checked = true;
     byId("confirmed").checked = false;
-    show(byId("commtax-field"), false);
+    show(byId("commtax-field"), true);
     for (var s = 0; s < SELECTS.length; s++) byId(SELECTS[s]).selectedIndex = 0;
     render();
   });
 
+  show(byId("commtax-field"), byId("taxOnCommission").checked);
   applyMarket();
   render();
   renderCompare();

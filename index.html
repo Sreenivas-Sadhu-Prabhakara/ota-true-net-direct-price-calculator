@@ -76,9 +76,10 @@
           <div class="field">
             <label for="roomTaxRate">Room tax you charge the guest <span class="hint" id="h-roomtax">GST on the room tariff — check current rules</span></label>
             <div class="inp has-suf">
-              <input type="text" id="roomTaxRate" inputmode="decimal" placeholder="e.g. 12" value="">
+              <input type="text" id="roomTaxRate" inputmode="decimal" value="">
               <span class="suf">%</span>
             </div>
+            <p class="hint sub" id="rule-roomtax"></p>
           </div>
 
           <h3 class="sec">What the channel takes</h3>
@@ -102,13 +103,13 @@
 
           <div class="field">
             <label class="check">
-              <input type="checkbox" id="taxOnCommission">
+              <input type="checkbox" id="taxOnCommission" checked>
               <span id="h-commtax">Channel charges tax on its commission — count it as a cost</span>
             </label>
-            <p class="hint sub">Leave it off if you claim that tax back as input credit. The choice changes your net, so it is yours to make.</p>
+            <p class="hint sub" id="rule-commtax"></p>
           </div>
 
-          <div class="field" id="commtax-field" hidden>
+          <div class="field" id="commtax-field">
             <label for="commissionTaxRate">Tax on the commission <span class="hint">check current rules</span></label>
             <div class="inp has-suf">
               <input type="text" id="commissionTaxRate" inputmode="decimal" placeholder="e.g. 18" value="">
@@ -120,7 +121,7 @@
             <label for="withholdingRate"><span id="h-withholding">Tax collected at source by the channel</span> <span class="hint">check current rules</span></label>
             <div class="row2">
               <div class="inp has-suf">
-                <input type="text" id="withholdingRate" inputmode="decimal" placeholder="e.g. 1" value="">
+                <input type="text" id="withholdingRate" inputmode="decimal" value="">
                 <span class="suf">%</span>
               </div>
               <select id="withholdingBase" aria-label="Withholding charged on">
@@ -128,6 +129,7 @@
                 <option value="gross">on the guest total</option>
               </select>
             </div>
+            <p class="hint sub" id="rule-withholding"></p>
           </div>
 
           <h3 class="sec">Payment fee on this booking</h3>
@@ -209,13 +211,15 @@
 
           <div id="errors" class="note" hidden></div>
 
+          <div id="rule-notes" class="note" role="status" hidden></div>
+
           <table class="breakdown" id="chain-table" hidden>
             <tbody id="chain"></tbody>
           </table>
 
           <p class="hint sub" id="chain-foot" hidden>Each line is rounded to whole
             <span class="minorunit">paise</span>, half away from zero, before the next deduction is taken
-            from it. The net is the guest total less every line above, so nothing is lost to rounding.</p>
+            from it. The net is the guest total less the lines you never get back, so nothing is lost to rounding.</p>
 
           <div class="btnrow">
             <button class="btn ghost" id="add" type="button">Add to the comparison</button>
@@ -261,6 +265,7 @@
           </div>
 
           <div class="who" id="band-at"></div>
+          <div class="note" id="direct-note" role="status" hidden></div>
 
           <table class="breakdown">
             <tbody id="direct-chain"></tbody>
@@ -298,12 +303,15 @@
           <li><strong>Commission</strong> — on the guest total, or on the tariff before room tax.
             Commission charged on the tax-inclusive total costs you commission on tax you do not keep.</li>
           <li><strong>Tax on the commission</strong> — the channel invoices you for its fee, with tax on
-            that fee. Count it as a cost, or leave it out if you claim it back as input credit.</li>
+            that fee. Count it as a cost, unless you can claim it back as input credit. In India you
+            cannot do that for rooms taxed at 5%.</li>
           <li><strong>Collection at source</strong> — anything the channel deducts and deposits against
-            your account, on the tariff or on the guest total.</li>
+            your account, on the tariff or on the guest total. It reaches you later, as a tax credit, so
+            it lowers the cash you get now but not your true net.</li>
           <li><strong>Payment fee</strong> — on the guest total, or on the payout the channel actually
             remits. On a payout base the fee moves whenever anything above it moves.</li>
-          <li><strong>True net</strong> — the guest total less every line above.</li>
+          <li><strong>True net</strong> — the guest total less every line above, with the tax held back
+            at source added back.</li>
         </ol>
 
         <h2>And the band</h2>
@@ -319,23 +327,27 @@
 
         <details class="assumptions">
           <summary>What this tool assumes — and what it refuses to assume</summary>
-          <p><strong>No rate is shipped with this tool.</strong> Commission varies by channel, by
+          <p><strong>No rate is filled in for you.</strong> Commission varies by channel, by
             contract and by how much visibility you buy. Room tax on accommodation is set by statute,
-            has slab structures tied to the tariff itself, and has changed more than once. A plausible
+            has slab structures tied to the tariff itself, and has changed more than once. The rates
+            published today are printed beside the fields, with their dates. A plausible
             number in a blank field is worse than a blank field, so every rate here starts empty, and
             with any rate blank the tool shows no net at all — not a zero.</p>
           <p><strong>Named rules.</strong> In India the relevant heads are output GST on accommodation,
-            GST charged by the channel on its commission (often available to you as input credit), and
-            tax collected at source by an e-commerce operator. In the Philippines they are VAT or
-            percentage tax on the room, VAT on the channel's commission, and withholding by the
-            channel. This tool names those heads; it states no rate, threshold, slab boundary or
-            section number for any of them. Confirm each against the current notification or circular,
-            or with your accountant, before you price on it.</p>
+            GST charged by the channel on its commission (no input credit if your rooms are taxed at
+            5%; credit is possible at 18%), and tax collected at source by an e-commerce operator. In
+            the Philippines they are VAT or percentage tax on the room, VAT on the channel's
+            commission, and withholding by the channel. The rates shown beside the fields were checked
+            on 22 December 2026; the
+            <a href="https://github.com/sreenivas-sadhu-prabhakara/ota-true-net-direct-price-calculator#the-named-rules-it-implements">rules
+            table</a> links each source. Confirm each one, or ask your accountant, before you price on it.</p>
+          <p><strong>Unregistered owners in India.</strong> The tool does not model a booking where the
+            platform pays the room GST itself because you are not liable to register.</p>
           <p><strong>Money.</strong> Every figure is held as whole paise or centavos — never a decimal
             fraction — and every percentage is applied and rounded <em>half away from zero</em> to a
             whole minor unit before the next deduction is taken from it, which is how a commission
-            invoice and a payout statement round. The net is the guest total minus the lines above it,
-            so no rounding residue is quietly absorbed anywhere.</p>
+            invoice and a payout statement round. The net is the guest total minus the lines you never
+            get back, so no rounding residue is quietly absorbed anywhere.</p>
           <p><strong>Per booking, per night.</strong> One room, one night, one channel. It does not model
             length-of-stay discounts, cancellation and no-show revenue, the channel's own guest-facing
             service fee, promotions and genius-style discounts, commission on extras, rate parity

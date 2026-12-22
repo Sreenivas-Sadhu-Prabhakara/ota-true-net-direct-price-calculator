@@ -10,11 +10,11 @@ const P = (percent) => BigInt(percent) * RS; // percent -> rate units
 // The README's worked example: a 3,000 room on an 18% channel, India.
 const WORKED = {
   tariff: M(3000),
-  roomTaxRate: P(12),
+  roomTaxRate: P(5),
   commissionRate: P(18),
   commissionBase: "gross",
   commissionTaxRate: P(18),
-  withholdingRate: P(1),
+  withholdingRate: 500n,                 // 0.5%
   withholdingBase: "net",
   gatewayRate: P(2),
   gatewayFixed: 0n,
@@ -61,18 +61,50 @@ test("money formats in the market's own grouping", () => {
 
 test("worked example: every line and the net", () => {
   const c = N.chain(WORKED);
-  assert.equal(c.roomTax, M(360));           // 12% of 3,000
-  assert.equal(c.guest, M(3360));            // what the guest pays on the channel
-  assert.equal(c.commission, 60480n);        // 18% of the guest total
-  assert.equal(c.commissionTax, 10886n);     // 18% of 604.80 = 108.864 -> 108.86
-  assert.equal(c.withholding, M(30));        // 1% of the tariff
-  assert.equal(c.payout, 261634n);           // guest - commission - tax - withholding
-  assert.equal(c.gatewayFee, 5233n);         // 2% of the payout = 52.3268 -> 52.33
-  assert.equal(c.net, 220401n);              // 2,204.01 out of a 3,360 guest bill
-  assert.equal(c.netShare, 65596n);          // 65.596% of what the guest paid
+  assert.equal(c.roomTax, M(150));           // 5% of 3,000
+  assert.equal(c.guest, M(3150));            // what the guest pays on the channel
+  assert.equal(c.commission, M(567));        // 18% of the guest total
+  assert.equal(c.commissionTax, 10206n);     // 18% of 567.00
+  assert.equal(c.withholding, M(15));        // 0.5% of the tariff
+  assert.equal(c.payout, 246594n);           // guest - commission - tax - withholding
+  assert.equal(c.gatewayFee, 4932n);         // 2% of the payout = 49.3188 -> 49.32
+  assert.equal(c.cash, 226662n);             // the money that arrives now
+  assert.equal(c.net, 228162n);              // plus the 15.00 credited to the owner's tax account
+  assert.equal(c.netShare, 72432n);          // 72.432% of what the guest paid
 });
 
-test("the chain reconciles exactly: guest total - every line = net", () => {
+test("tax held back at source lowers the cash, not the true net", () => {
+  const g = (rate) => N.chain(v({ withholdingRate: rate, gatewayBase: "guest" }));
+  assert.equal(g(500n).net, g(0n).net);
+  assert.equal(g(0n).cash - g(500n).cash, M(15));
+  // so it does not move the direct break-even either
+  assert.equal(N.band(v({ withholdingRate: 500n, gatewayBase: "guest" })).floorTariff,
+    N.band(v({ withholdingRate: 0n, gatewayBase: "guest" })).floorTariff);
+});
+
+test("India: entries are questioned on each side of the 7,500 line", () => {
+  const at = (tariff, roomTaxRate, commissionTaxRate) =>
+    N.notes(v({ market: "IN", tariff, roomTaxRate, commissionTaxRate }));
+  assert.deepEqual(at(M(7500), P(5), P(18)), []);
+  assert.deepEqual(at(M(7500) + 1n, P(18), P(18)), []);
+  assert.match(at(M(7500), P(12), P(18))[0], /is 5%/);
+  assert.match(at(M(7500) + 1n, P(5), P(18))[0], /is 18%/);
+  // credit for the tax on commission: none at 5% or for an unregistered owner, possible at 18%
+  assert.match(at(M(7500), P(5), null)[0], /cannot claim it back/);
+  assert.match(at(M(9000), 0n, null)[0], /cannot claim it back/);
+  assert.deepEqual(at(M(9000), P(18), null), []);
+  // no room slab in the Philippines
+  assert.deepEqual(N.notes(v({ market: "PH", roomTaxRate: P(12), commissionTaxRate: null })), []);
+});
+
+test("India: a direct tariff across the 7,500 line is flagged", () => {
+  const high = v({ market: "IN", tariff: M(8000), roomTaxRate: P(18) });
+  assert.match(N.directNote(high, M(7500)), /taxed at 5%/);
+  assert.equal(N.directNote(high, M(7501)), "");
+  assert.equal(N.directNote(v({ market: "PH", tariff: M(8000) }), M(7500)), "");
+});
+
+test("the chain reconciles exactly: guest total - every cost = net", () => {
   // Awkward paise everywhere, so a percentage-of-a-percentage can compound.
   const cases = [
     WORKED,
@@ -85,8 +117,10 @@ test("the chain reconciles exactly: guest total - every line = net", () => {
     for (const k of ["roomTax", "commission", "commissionTax", "withholding", "gatewayFee", "net"]) {
       assert.equal(typeof c[k], "bigint", k + " must be whole minor units");
     }
-    const lines = c.roomTax + c.commission + c.commissionTax + c.withholding + c.gatewayFee;
+    const lines = c.roomTax + c.commission + c.commissionTax + c.gatewayFee;
     assert.equal(lines, c.deductions);
+    assert.equal(c.payout - c.gatewayFee - c.roomTax, c.cash);
+    assert.equal(c.cash + c.withholding, c.net);
     assert.equal(c.guest - c.deductions, c.net, "no rounding residue may be absorbed");
   }
 });
@@ -94,47 +128,47 @@ test("the chain reconciles exactly: guest total - every line = net", () => {
 test("commission on the gross differs from commission on the tariff", () => {
   const gross = N.chain(v({ commissionBase: "gross" }));
   const net = N.chain(v({ commissionBase: "net" }));
-  assert.equal(gross.commissionBaseAmt, M(3360));
+  assert.equal(gross.commissionBaseAmt, M(3150));
   assert.equal(net.commissionBaseAmt, M(3000));
-  assert.equal(gross.commission - net.commission, 6480n); // 18% of the 360 room tax
+  assert.equal(gross.commission - net.commission, 2700n); // 18% of the 150 room tax
   assert.ok(net.net > gross.net, "charging commission on the tax costs the owner more");
 });
 
 test("tax on the commission, included or excluded, moves the payout by its own amount", () => {
   const inc = N.chain(v({ commissionTaxRate: P(18) }));
   const exc = N.chain(v({ commissionTaxRate: null }));
-  assert.equal(inc.commissionTax, 10886n);
+  assert.equal(inc.commissionTax, 10206n);
   assert.equal(exc.commissionTax, null);
-  assert.equal(exc.payout - inc.payout, 10886n);
+  assert.equal(exc.payout - inc.payout, 10206n);
   // The net moves by LESS than the tax, because a fee charged on the payout rises with it:
-  // 108.86 comes back, and the gateway takes 2% of it. Order of operations, made visible.
-  assert.ok(exc.net - inc.net < 10886n);
-  assert.equal(exc.net - inc.net, 10669n);
+  // 102.06 comes back, and the gateway takes 2% of it. Order of operations, made visible.
+  assert.ok(exc.net - inc.net < 10206n);
+  assert.equal(exc.net - inc.net, 10002n);
   // On the guest total the fee does not move, so the whole tax comes back.
   const g = (over) => N.chain(v(Object.assign({ gatewayBase: "guest" }, over)));
-  assert.equal(g({ commissionTaxRate: null }).net - g({ commissionTaxRate: P(18) }).net, 10886n);
+  assert.equal(g({ commissionTaxRate: null }).net - g({ commissionTaxRate: P(18) }).net, 10206n);
 });
 
 test("the payment fee on the guest total is not the fee on the payout", () => {
   const onGuest = N.chain(v({ gatewayBase: "guest" }));
   const onPayout = N.chain(v({ gatewayBase: "payout" }));
-  assert.equal(onGuest.gatewayFee, 6720n);   // 2% of 3,360
-  assert.equal(onPayout.gatewayFee, 5233n);  // 2% of the 2,616.34 payout
-  assert.equal(onGuest.net + 1487n, onPayout.net);
+  assert.equal(onGuest.gatewayFee, 6300n);   // 2% of 3,150
+  assert.equal(onPayout.gatewayFee, 4932n);  // 2% of the 2,465.94 payout
+  assert.equal(onGuest.net + 1368n, onPayout.net);
 });
 
 test("withholding base changes the figure", () => {
-  assert.equal(N.chain(v({ withholdingBase: "net" })).withholding, M(30));
-  assert.equal(N.chain(v({ withholdingBase: "gross" })).withholding, 3360n);
+  assert.equal(N.chain(v({ withholdingBase: "net" })).withholding, M(15));
+  assert.equal(N.chain(v({ withholdingBase: "gross" })).withholding, 1575n);
 });
 
 test("a zero-commission channel keeps everything but the owner's own costs", () => {
   const c = N.chain(v({ commissionRate: 0n, commissionTaxRate: null, withholdingRate: 0n }));
   assert.equal(c.commission, 0n);
-  assert.equal(c.payout, M(3360));
-  assert.equal(c.gatewayFee, 6720n);                    // 2% of the payout
-  assert.equal(c.net, M(3360) - M(360) - 6720n);        // tariff less the owner's own fee
-  assert.equal(c.net, 293280n);
+  assert.equal(c.payout, M(3150));
+  assert.equal(c.gatewayFee, 6300n);                    // 2% of the payout
+  assert.equal(c.net, M(3150) - M(150) - 6300n);        // tariff less the owner's own fee
+  assert.equal(c.net, 293700n);
 });
 
 test("fees above the rate give a negative net, reported as a loss not a zero", () => {
@@ -154,7 +188,10 @@ test("the band's floor is the lowest direct price that still matches the channel
   const b = N.band(WORKED);
   assert.equal(b.ok, true);
   assert.equal(b.ceilTariff, M(3000));
-  assert.equal(b.ceilGuest, M(3360));
+  assert.equal(b.ceilGuest, M(3150));
+  assert.equal(b.floorGuest, 244709n);       // the README's band
+  assert.equal(b.guestRoom, 70291n);
+  assert.equal(b.ownerRoom, 65538n);
   assert.ok(b.floorTariff < b.ceilTariff);
   // the defining property, checked on both sides of the boundary
   assert.ok(N.directChain(WORKED, b.floorTariff).net >= b.otaNet);
@@ -210,10 +247,10 @@ test("the band is empty, not a point, when break-even is the channel's own price
 /* ---------- blank rates must never produce a net ---------- */
 
 const RAW = {
-  market: "IN", tariff: "3000", roomTaxRate: "12", commissionRate: "18",
+  market: "IN", tariff: "3000", roomTaxRate: "5", commissionRate: "18",
   commissionBase: "gross", taxOnCommission: true, commissionTaxRate: "18",
   gatewayRate: "2", gatewayFixed: "0", gatewayBase: "payout",
-  withholdingRate: "1", withholdingBase: "net",
+  withholdingRate: "0.5", withholdingBase: "net",
   directGatewayRate: "2", directGatewayFixed: "0", directTariff: ""
 };
 const raw = (over) => Object.assign({}, RAW, over);
@@ -238,7 +275,7 @@ test("an explicit zero is an answer; blank is not", () => {
 test("a blank direct fee blocks the band but not the net", () => {
   const r = N.evaluate(raw({ directGatewayRate: "" }));
   assert.equal(r.ok, true);
-  assert.equal(r.ota.net, 220401n);
+  assert.equal(r.ota.net, 228162n);
   assert.equal(r.band.ok, false);
   assert.equal(r.band.reason, "missing-direct");
   assert.deepEqual(r.band.missing, [N.LABELS.directGatewayRate]);

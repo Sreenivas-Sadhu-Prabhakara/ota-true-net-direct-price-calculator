@@ -7,8 +7,9 @@
    actually round. The net is the subtraction of the rounded lines from the guest
    total, so no rounding residue can hide inside it.
 
-   No rate is shipped. Commission, fees, withholding and tax rates are all the
-   operator's own input: a blank rate yields NO net, never a zero.
+   No rate is filled in. Commission, fees, withholding and tax rates are all the
+   operator's own input: a blank rate yields NO net, never a zero. RULES holds today's
+   published tax rates, only to show as hints and to question an entry that differs.
 
    Works as a browser global (window.OtaNet) and a CommonJS module. */
 (function (root) {
@@ -17,6 +18,34 @@
   var RS = 1000n;              // rate units per 1%
   var HUNDRED = 100n * RS;     // 100%
   var MAX_MONEY = 10n ** 13n;  // 1,000 crore in paise — far beyond one room night
+
+  /* Published tax rates, checked 22 December 2026. The only place they live in the code;
+     the README rules table repeats them with their source links.
+       IN room GST: from 22 September 2025, GST Council FAQ of September 2025, Q71 (12% and 18% before)
+       IN GST TCS:  Notification 15/2024-Central Tax, 0.5% in total from 10 July 2024 (1% before)
+       IN income tax: Income-tax Act 2025 s.393(1), 0.1%, from 1 April 2026 (s.194-O before)
+       PH room tax: Tax Code s.108 (VAT 12%) and s.116 (percentage tax 3%)
+       PH platform withholding: RR 16-2023 as amended by RR 5-2025, 0.5% */
+  var RULES = {
+    IN: {
+      slabTariff: 750000n, lowRate: 5n * RS, highRate: 18n * RS,
+      roomTaxExample: "5", withholdingExample: "0.5",
+      roomTax: "Since 22 September 2025: 5% on a room at ₹7,500 a night or less, 18% above that. " +
+        "Until then it was 12% and 18%.",
+      commissionTax: "At the 5% room rate you cannot claim this tax back, so leave it ticked. Untick it " +
+        "only if you are GST-registered, your room is taxed at 18% and you claim the credit.",
+      withholding: "GST collection is 0.5% of the tariff since 10 July 2024 (it was 1%). Income tax of " +
+        "0.1% of the gross sale is separate. Both are credited to you, so they are cash held back, not a cost."
+    },
+    PH: {
+      roomTaxExample: "12", withholdingExample: "0.5",
+      roomTax: "12% VAT if you are VAT-registered or sell more than ₱3,000,000 a year. Otherwise 3% " +
+        "percentage tax, unless you chose the 8% income tax.",
+      commissionTax: "Untick it only if you are VAT-registered and claim it back as input VAT.",
+      withholding: "0.5% of what the platform remits to you, once your receipts from all platforms pass " +
+        "₱500,000 a year. You credit it with BIR Form 2307, so it is cash held back, not a cost."
+    }
+  };
 
   var MARKETS = {
     IN: {
@@ -102,7 +131,11 @@
        withholding   = withholdingBase x withholdingRate
        payout        = guest total - commission - tax on commission - withholding
        gateway fee   = gatewayBase x gatewayRate + fixed  (guest total, or the payout)
-       TRUE NET      = payout - room tax you remit - gateway fee
+       CASH NOW      = payout - room tax you remit - gateway fee
+       TRUE NET      = cash now + withholding
+
+     Tax held back at source is not a cost: it is credited to the owner's own tax account
+     (GST cash ledger and income tax in India, BIR Form 2307 in the Philippines).
 
      The room tax is shown twice on purpose: once as what the guest pays on top of the
      tariff, once as what leaves again when it is remitted. It was never the owner's money.  */
@@ -127,7 +160,8 @@
     var gatewayBaseAmt = v.gatewayBase === "guest" ? guest : (payout > 0n ? payout : 0n);
     var gatewayFee = pct(gatewayBaseAmt, v.gatewayRate) + v.gatewayFixed;
 
-    var net = payout - roomTax - gatewayFee;
+    var cash = payout - roomTax - gatewayFee;
+    var net = cash + withholding;
 
     return {
       tariff: tariff,
@@ -144,10 +178,11 @@
       gatewayFee: gatewayFee,
       gatewayBase: v.gatewayBase,
       gatewayBaseAmt: gatewayBaseAmt,
+      cash: cash,
       net: net,
-      // everything that leaves the guest total, including the room tax that is not yours
+      // everything the guest pays that is never yours; tax held back at source is yours
       deductions: roomTax + commission + (commissionTax === null ? 0n : commissionTax) +
-        withholding + gatewayFee,
+        gatewayFee,
       netShare: shareOf(net, guest)
     };
   }
@@ -230,6 +265,39 @@
 
   function midpoint(b) { return (b.floorTariff + b.ceilTariff) / 2n; }
 
+  /* ---------- questions about an entry ----------
+
+     Never changes a figure: it says where an entry and today's Indian GST rule part ways. */
+
+  function slabRate(tariff) { return tariff <= RULES.IN.slabTariff ? RULES.IN.lowRate : RULES.IN.highRate; }
+
+  function notes(v) {
+    var out = [];
+    if (v.market !== "IN") return out;
+    var due = slabRate(v.tariff), limit = formatMoney(RULES.IN.slabTariff, "IN");
+    // 0 is a real answer: an owner who is not registered charges no GST.
+    if (v.roomTaxRate !== 0n && v.roomTaxRate !== due) {
+      out.push("You entered " + formatRate(v.roomTaxRate) + "% room tax. For stays since 22 September 2025, GST on a room at " +
+        formatMoney(v.tariff, "IN") + " a night is " + formatRate(due) + "% (5% up to " + limit + ", 18% above).");
+    }
+    if (v.commissionTaxRate === null && (due === RULES.IN.lowRate || v.roomTaxRate === 0n)) {
+      out.push("The GST on the commission is left out, so this net is too high. " + (v.roomTaxRate === 0n
+        ? "An owner who charges no GST cannot claim it back."
+        : "A room at " + limit + " a night or less is taxed at 5% without input credit, so you cannot claim it back.") +
+        " Tick the box and enter its rate.");
+    }
+    return out;
+  }
+
+  // The direct chain uses the room tax rate typed for the channel. In India a direct tariff on
+  // the other side of the slab line is taxed at the other rate.
+  function directNote(v, tariff) {
+    if (v.market !== "IN" || v.roomTaxRate === 0n || slabRate(tariff) === slabRate(v.tariff)) return "";
+    return "A direct tariff of " + formatMoney(tariff, "IN") + " is taxed at " + formatRate(slabRate(tariff)) +
+      "%, because the line is " + formatMoney(RULES.IN.slabTariff, "IN") + " a night. The figures here use the " +
+      formatRate(v.roomTaxRate) + "% you typed, so what the guest pays direct is not right at this tariff.";
+  }
+
   /* ---------- input reading ----------
 
      Blank is not zero. A blank rate means "not entered yet", and the tool shows no net
@@ -276,7 +344,7 @@
     value.withholdingBase = raw.withholdingBase === "gross" ? "gross" : "net";
     value.gatewayBase = raw.gatewayBase === "payout" ? "payout" : "guest";
 
-    // Tax on the commission is a deduction only when it is a real cost. Exclude it when
+    // Tax on the commission is a deduction only when it is a real cost. Exclude it only when
     // you can claim it as input credit — that choice changes the net, so it is explicit.
     if (raw.taxOnCommission) {
       read("commissionTaxRate", 3, HUNDRED, missing);
@@ -298,7 +366,7 @@
       return { ok: false, market: p.value.market, missing: p.missing, errors: p.errors };
     }
     var v = p.value;
-    var out = { ok: true, market: v.market, input: v, ota: chain(v), errors: [], missing: [] };
+    var out = { ok: true, market: v.market, input: v, ota: chain(v), notes: notes(v), errors: [], missing: [] };
 
     if (p.missingDirect.length) {
       out.band = { ok: false, reason: "missing-direct", missing: p.missingDirect };
@@ -313,16 +381,18 @@
       }
       out.chosenTariff = chosen;
       out.point = atTariff(v, chosen);
+      out.directNote = directNote(v, chosen) || directNote(v, out.band.floorTariff);
     }
     return out;
   }
 
   var api = {
-    RS: RS, HUNDRED: HUNDRED, MAX_MONEY: MAX_MONEY, MARKETS: MARKETS, BASE_LABEL: BASE_LABEL,
+    RS: RS, HUNDRED: HUNDRED, MAX_MONEY: MAX_MONEY, MARKETS: MARKETS, RULES: RULES, BASE_LABEL: BASE_LABEL,
     LABELS: LABELS,
     isBlank: isBlank, parseMoney: parseMoney, parseRate: parseRate,
     divRound: divRound, pct: pct, shareOf: shareOf,
     formatMoney: formatMoney, formatRate: formatRate,
+    notes: notes, directNote: directNote,
     chain: chain, directChain: directChain, band: band, atTariff: atTariff, midpoint: midpoint,
     parseInputs: parseInputs, evaluate: evaluate
   };

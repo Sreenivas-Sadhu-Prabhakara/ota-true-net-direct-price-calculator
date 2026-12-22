@@ -18,10 +18,12 @@ changes the answer:
 * **Commission on the guest total, or on the tariff before room tax.** Commission charged on
   the tax-inclusive total means paying commission on tax you never keep.
 * **Tax on the commission.** The channel invoices you for its fee with tax on that fee. It is
-  a real cost — unless you claim it back as input credit, in which case it is not. That is a
-  switch in the tool, because it changes the net.
+  a real cost — unless you can claim it back as input credit. In India you cannot when your
+  rooms are taxed at 5%; at 18% a registered owner can. That is a switch in the tool, on by
+  default, and the tool objects when it is off for a room that gets no credit.
 * **Collection at source.** Whatever the channel deducts and deposits against your account,
-  on the tariff or on the guest total.
+  on the tariff or on the guest total. It is credited to you, so it lowers the cash you get now
+  and not your true net; the tool shows both figures.
 * **The payment fee on the guest total, or on the payout.** On a payout base the fee moves
   whenever anything above it moves — exclude the tax on the commission and you do not get all
   of it back, because the fee rises with the payout.
@@ -49,27 +51,29 @@ low commission and a payment fee of your own, direct can be the worse deal.
 
 ### Worked example
 
-A ₹3,000 tariff, 12% room tax, 18% commission on the guest total, 18% tax on that commission,
-1% collected at source on the tariff, 2% payment fee on the payout, 2% on your own direct
-payments. (Every one of those figures is an input — none of them ships with the tool.)
+A ₹3,000 tariff, 5% room tax, 18% commission on the guest total, 18% tax on that commission,
+0.5% collected at source on the tariff, 2% payment fee on the payout, 2% on your own direct
+payments. (Every one of those figures is an input — the tool fills in none of them.)
 
 | Line | | Amount |
 |---|---|---|
 | Room tariff | your rate | ₹3,000.00 |
-| Room tax charged to the guest | 12% of the tariff | ₹360.00 |
-| **Guest pays on the channel** | | **₹3,360.00** |
-| − Commission | 18% of ₹3,360.00 | −₹604.80 |
-| − Tax on the commission | 18% of ₹604.80 | −₹108.86 |
-| − Collected at source | 1% of ₹3,000.00 | −₹30.00 |
-| Channel payout to you | | ₹2,616.34 |
-| − Payment fee | 2% of the payout | −₹52.33 |
-| − Room tax you remit | passes through you | −₹360.00 |
-| **True net per booking** | **65.596% of what the guest paid** | **₹2,204.01** |
+| Room tax charged to the guest | 5% of the tariff | ₹150.00 |
+| **Guest pays on the channel** | | **₹3,150.00** |
+| − Commission | 18% of ₹3,150.00 | −₹567.00 |
+| − Tax on the commission | 18% of ₹567.00 | −₹102.06 |
+| − Collected at source | 0.5% of ₹3,000.00 | −₹15.00 |
+| Channel payout to you | | ₹2,465.94 |
+| − Payment fee | 2% of the payout | −₹49.32 |
+| − Room tax you remit | passes through you | −₹150.00 |
+| Cash you keep now | | ₹2,266.62 |
+| + Tax held back at source | credited to your tax account | ₹15.00 |
+| **True net per booking** | **72.432% of what the guest paid** | **₹2,281.62** |
 
-The direct band for that booking runs from **₹2,525.05** all-in (your break-even) to
-**₹3,360.00** (the channel's price): ₹834.95 of guest saving and up to ₹728.79 of extra net to
-divide between you. At the midpoint, ₹2,942.52 all-in, you gain ₹364.39 and the guest saves
-₹417.48.
+The direct band for that booking runs from **₹2,447.09** all-in (your break-even) to
+**₹3,150.00** (the channel's price): ₹702.91 of guest saving and up to ₹655.38 of extra net to
+divide between you. At the midpoint, ₹2,798.54 all-in, you gain ₹327.69 and the guest saves
+₹351.46.
 
 ## Who it's for
 
@@ -79,26 +83,37 @@ for a direct rate.
 
 ## The named rules it implements
 
-**This tool ships no rates.** Commission varies by channel, by contract and by how much
+**This tool fills in no rate.** Commission varies by channel, by contract and by how much
 visibility you buy. Tax on accommodation is set by statute, is tied to the tariff itself, and
 has changed. A plausible number in a blank field is worse than a blank field — so every rate
 starts empty, and **with any rate left blank the tool shows no net at all, not a zero**. An
 explicit `0` is an answer; blank is not.
 
-What the tool knows is where each head lands in the chain:
+It prints the published tax rates beside the fields, and says so when an Indian entry does not
+match them. They live in one place, `RULES` in `assets/net.js`. Checked on 22 December 2026:
+
+| Rule | Rate and date | Source |
+|---|---|---|
+| GST on a room, India | 5% without input credit up to ₹7,500 per room per night, 18% with credit above it, from 22 September 2025. Before that 12% and 18% | [GST Council FAQ, Q71, September 2025](https://gstcouncil.gov.in/sites/default/files/2025-09/faq.pdf); [Notification 06/2026-CT(Rate), 27 October 2026](https://www.caalley.com/gst26/cgst-rate-notification-06.pdf) |
+| GST on the channel's commission, India | A cost when your rooms are at 5%; creditable by a registered owner when they are at 18% | same two sources |
+| GST collected at source by an e-commerce operator, CGST Act s.52, India | 0.5% in total of taxable sales, from 10 July 2024 (Notification 15/2024-CT). 1% before | [CGST Act s.52, CBIC](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter10/section52_v1.00.html); [rate, a tax guide](https://taxgst.in/gst-tcs-ecommerce-sellers-section-52/) |
+| Income tax deducted by an e-commerce operator, India | 0.1% of the gross sale, Income-tax Act 2025 s.393(1) (s.194-O up to 31 March 2026). None for an individual or Hindu undivided family with sales through that operator of ₹5,00,000 a year or less who gave PAN or Aadhaar | [Income-tax Act 2025, gazette](https://egazette.gov.in/WriteReadData/2025/265620.pdf); [rate table](https://taxguru.in/income-tax/tds-rates-income-tax-act-2025-1-april-2026.html) |
+| VAT or percentage tax on a room, Philippines | 12% VAT if VAT-registered or above ₱3,000,000 a year; otherwise 3% percentage tax, unless the owner chose the 8% income tax | [RA 11976 (2024), Tax Code s.108](https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html); [RA 11534 (2021), s.109(CC) and s.116](https://lawphil.net/statutes/repacts/ra2021/ra_11534_2021.html) |
+| Withholding by online platforms, Philippines | 0.5% of the amount remitted, once yearly receipts from all platforms pass ₱500,000; creditable with BIR Form 2307 | RR 16-2023 as amended by RR 5-2025 (27 February 2025), read through [a law firm note](https://www.aureadalaw.com/post/bir-rmc-no-55-2026-alphalist-deadlines-for-e-marketplace-operators-and-dfsps), not the regulation itself |
+
+Where each head lands in the chain:
 
 | Head | Market | Where it lands | What you supply |
 |---|---|---|---|
 | Output tax on the room (GST on accommodation) | India | Charged to the guest on the tariff; remitted by you | the rate — check current rules |
 | VAT, or percentage tax for a non-VAT taxpayer, on the room | Philippines | Charged to the guest on the tariff; remitted by you | the rate — check current rules |
-| GST charged by the channel on its commission | India | On the commission; a cost unless you claim input credit | the rate, and whether you claim credit |
+| GST charged by the channel on its commission | India | On the commission; a cost unless you can claim input credit (not at the 5% room rate) | the rate, and whether you claim credit |
 | VAT charged by the channel on its commission | Philippines | On the commission; a cost unless you claim input credit | the rate, and whether you claim credit |
-| Tax collected at source by an electronic commerce operator (CGST Act), and income-tax deduction on payments to e-commerce participants | India | Deducted by the channel from the payout | the rate and the base — check current rules |
-| Withholding by the payor on the channel's remittance | Philippines | Deducted by the channel from the payout | the rate and the base — check current rules |
+| Tax collected at source by an electronic commerce operator (CGST Act), and income-tax deduction on payments to e-commerce participants | India | Deducted by the channel from the payout, then added back as your credit | the rate and the base — check current rules |
+| Withholding by the payor on the channel's remittance | Philippines | Deducted by the channel from the payout, then added back as your credit | the rate and the base — check current rules |
 
-These heads exist and are named here by their real names. This tool deliberately states **no
-rate, no slab boundary, no threshold and no section number** for any of them: confirm each
-against the current notification or circular, or with your accountant, before you price on it.
+Rates change. Confirm each against the current notification or circular, or with your
+accountant, before you price on it.
 Until you tick the confirmation box in the form, the calculation is stamped a working draft.
 
 ## Install and run
@@ -126,13 +141,18 @@ node --test
   in India the GST collection and the income-tax deduction are separate provisions on
   different bases — run the tool once for each, or enter a combined rate only when both sit on
   the same base. The tool will not pretend one line is two.
+* **The India slab line and your direct price.** The direct figures use the room tax rate you typed
+  for the channel. If the channel tariff is above ₹7,500 and the direct one is not, the tool warns
+  you that the direct room is taxed at 5%, but it does not recalculate.
+* **Unregistered owners in India.** Where you are not liable to register and the platform pays the
+  room GST itself, the chain here does not fit; the tool does not model it.
 * **Rate parity.** Many channel contracts restrict advertising a public price below the
   channel's. Read yours. This tool does arithmetic; it does not know your contract and it is
   not advice on whether you may use the number it gives you.
 * **Money.** Every figure is held as whole paise or centavos — never a binary float — and every
   percentage is applied and rounded *half away from zero* to a whole minor unit before the next
   deduction is taken from it, which is how a commission invoice and a payout statement round.
-  The net is the guest total minus the lines above it, so no rounding residue is absorbed
+  The net is the guest total minus the lines you never get back, so no rounding residue is absorbed
   anywhere; the test suite asserts that reconciliation on awkward amounts.
 * **A negative net is reported as a loss**, not clamped to zero: a channel whose fees exceed
   the rate says so.
