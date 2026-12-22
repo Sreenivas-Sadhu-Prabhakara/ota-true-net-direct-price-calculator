@@ -195,13 +195,13 @@
 
     var d = pt.direct, tb = byId("direct-chain");
     addRow(tb, "Direct tariff", "your price, before room tax", d.tariff, "");
-    addRow(tb, "Room tax charged to the guest", rate(r.input.roomTaxRate) + " of the tariff", d.roomTax, "");
+    addRow(tb, "Room tax charged to the guest", rate(d.roomTaxRate) + " of the tariff", d.roomTax, "");
     addRow(tb, "Guest pays you direct", null, d.guest, "total");
     addRow(tb, "− Your own payment fee",
       rate(r.input.directGatewayRate) + " of the guest total" +
       (r.input.directGatewayFixed > 0n ? ", plus " + money(r.input.directGatewayFixed) : ""),
       -d.gatewayFee, "");
-    addRow(tb, "− Room tax you remit", "unchanged by who takes the booking", -d.roomTax, "");
+    addRow(tb, "− Room tax you remit", "never your money — it passes through you", -d.roomTax, "");
     addRow(tb, "Your net on a direct booking", "against " + money(b.otaNet) + " on the channel", d.net, "total");
   }
 
@@ -229,6 +229,9 @@
         btn.addEventListener("click", function () { compared.splice(idx, 1); renderCompare(); });
         rm.appendChild(btn);
         tr.appendChild(rm);
+        // On a phone the row stacks, and each figure needs its heading beside it.
+        var heads = table.querySelectorAll("th");
+        for (var c = 1; c < 6; c++) tr.children[c].setAttribute("data-label", heads[c].textContent);
         tb.appendChild(tr);
       })(compared[i], i);
     }
@@ -292,9 +295,10 @@
     mBtns[k].addEventListener("click", (function (node) {
       return function () {
         var next = node.getAttribute("data-market");
-        if (!N.MARKETS[next]) return;
+        if (!N.MARKETS[next] || next === market) return;
         market = next;
         // Rates checked against one market's rules say nothing about the other's.
+        N.MARKET_RATES.forEach(function (id) { byId(id).value = ""; });
         byId("confirmed").checked = false;
         applyMarket();
         render();

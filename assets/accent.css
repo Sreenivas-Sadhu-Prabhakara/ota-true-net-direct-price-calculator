@@ -13,3 +13,13 @@ p.hint.sub{margin:6px 0 0;font-size:.82rem;color:var(--ink-3)}
 .bandrow .v{font-size:1.5rem}
 .tablescroll{overflow-x:auto}
 .tablescroll table{min-width:540px}
+
+/* On a phone: the two ends of the band stack, and so does each comparison row, so no amount is cut. */
+@media (max-width: 480px) {
+  .bandrow { grid-template-columns: 1fr; }
+  #compare-table { min-width: 0; }
+  #compare-table thead { display: none; }
+  #compare-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  #compare-table td { display: flex; justify-content: space-between; border: 0; padding: 4px; text-align: right; }
+  #compare-table td[data-label]::before { content: attr(data-label); }
+}

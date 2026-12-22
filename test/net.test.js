@@ -97,11 +97,52 @@ test("India: entries are questioned on each side of the 7,500 line", () => {
   assert.deepEqual(N.notes(v({ market: "PH", roomTaxRate: P(12), commissionTaxRate: null })), []);
 });
 
-test("India: a direct tariff across the 7,500 line is flagged", () => {
-  const high = v({ market: "IN", tariff: M(8000), roomTaxRate: P(18) });
-  assert.match(N.directNote(high, M(7500)), /taxed at 5%/);
-  assert.equal(N.directNote(high, M(7501)), "");
-  assert.equal(N.directNote(v({ market: "PH", tariff: M(8000) }), M(7500)), "");
+test("India: a direct tariff across the 7,500 line is taxed at its own rate", () => {
+  // An 8,000 room at 18%, credit claimed. Break-even worked out by a separate script: 6,278.63 + 5%.
+  const high = v({ market: "IN", tariff: M(8000), roomTaxRate: P(18), commissionTaxRate: null });
+  const b = N.band(high);
+  assert.equal(b.otaNet, 614678n);
+  assert.equal(b.floorTariff, 627863n);
+  assert.equal(b.floorGuest, 659256n);          // 742851n when the 18% was used on the direct room
+  assert.equal(N.directChain(high, M(7500)).roomTax, M(375));
+  assert.equal(N.directChain(high, M(7500) + 1n).roomTax, 135000n);
+  assert.match(N.directNote(high, M(7500)), /taxed at 5%, not the 18%/);
+  assert.equal(N.directNote(high, M(7500) + 1n), "");
+  // a rate that is not today's is kept, and so is every Philippine rate
+  assert.equal(N.directChain(v({ market: "IN", tariff: M(8000), roomTaxRate: 0n }), M(7000)).roomTax, 0n);
+  assert.equal(N.directChain(v({ market: "PH", tariff: M(8000), roomTaxRate: P(18) }), M(7000)).roomTax, M(1260));
+});
+
+test("India: the floor is right when the net drops just above the 7,500 line", () => {
+  // 2% on the guest total: 7,342.50 at 7,500.00 but 7,323.01 at 7,500.01.
+  const at = (commissionRate) => N.band(v({ market: "IN", tariff: M(7600), roomTaxRate: P(18), commissionRate,
+    commissionBase: "net", commissionTaxRate: null, gatewayBase: "guest" }));
+  const low = at(P(1));      // channel net 7,344.64: only a tariff above the line matches it
+  assert.equal(low.otaNet, 734464n);
+  assert.ok(low.floorTariff > M(7500));
+  const line = at(1100n);    // channel net 7,337.04: a tariff just under the line matches it
+  assert.equal(line.otaNet, 733704n);
+  assert.ok(line.floorTariff <= M(7500));
+  assert.ok(N.directChain(v({ market: "IN", tariff: M(7600), roomTaxRate: P(18) }), line.floorTariff - 1n).net < line.otaNet);
+});
+
+test("India: 0% room tax says who pays the tax on the channel", () => {
+  const n = N.notes(v({ market: "IN", roomTaxRate: 0n }));
+  assert.match(n.join(" "), /s\.9\(5\).*₹3,150\.00 there, not ₹3,000\.00/);
+});
+
+test("Philippines: 3% is not added to the guest's bill, and credit needs VAT", () => {
+  const at = (roomTaxRate, commissionTaxRate) => N.notes(v({ market: "PH", roomTaxRate, commissionTaxRate }));
+  assert.match(at(P(3), P(12))[0], /enter 0 here/);
+  assert.match(at(0n, null)[0], /net is too high/);
+  assert.deepEqual(at(0n, P(12)), []);
+  assert.doesNotMatch(N.RULES.PH.roomTax, /Otherwise 3%/);
+});
+
+test("changing the market drops the rates set by the other country's law", () => {
+  assert.deepEqual(N.MARKET_RATES, ["roomTaxRate", "commissionTaxRate", "withholdingRate"]);
+  const app = require("node:fs").readFileSync(require("node:path").join(__dirname, "../assets/app.js"), "utf8");
+  assert.match(app, /MARKET_RATES\.forEach/);
 });
 
 test("the chain reconciles exactly: guest total - every cost = net", () => {

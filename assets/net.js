@@ -35,12 +35,14 @@
       commissionTax: "At the 5% room rate you cannot claim this tax back, so leave it ticked. Untick it " +
         "only if you are GST-registered, your room is taxed at 18% and you claim the credit.",
       withholding: "GST collection is 0.5% of the tariff since 10 July 2024 (it was 1%). Income tax of " +
-        "0.1% of the gross sale is separate. Both are credited to you, so they are cash held back, not a cost."
+        "0.1% of the gross sale is separate: add it if your statement shows it. Both are credited to you, so they are " +
+        "cash held back, not a cost."
     },
     PH: {
       roomTaxExample: "12", withholdingExample: "0.5",
-      roomTax: "12% VAT if you are VAT-registered or sell more than ₱3,000,000 a year. Otherwise 3% " +
-        "percentage tax, unless you chose the 8% income tax.",
+      roomTax: "12% VAT if you are VAT-registered or sell more than ₱3,000,000 a year. Otherwise enter 0. " +
+        "The 3% percentage tax (none if you chose the 8% income tax) is on your own receipts, not added to " +
+        "the guest's bill, so take it off the net yourself.",
       commissionTax: "Untick it only if you are VAT-registered and claim it back as input VAT.",
       withholding: "0.5% of what the platform remits to you, once your receipts from all platforms pass " +
         "₱500,000 a year. You credit it with BIR Form 2307, so it is cash held back, not a cost."
@@ -56,7 +58,7 @@
     },
     PH: {
       currency: "PHP", minor: "centavos", symbol: "₱", grouping: "western",
-      roomTax: "VAT / percentage tax on the room",
+      roomTax: "VAT on the room",
       commissionTax: "VAT the channel charges on its commission",
       withholding: "withholding tax deducted by the channel"
     }
@@ -165,6 +167,7 @@
 
     return {
       tariff: tariff,
+      roomTaxRate: v.roomTaxRate,
       roomTax: roomTax,
       guest: guest,
       commission: commission,
@@ -191,12 +194,18 @@
 
      A direct booking carries no channel commission, no tax on that commission and no
      collection at source by an operator; it does carry the owner's own payment fee (0 for
-     cash or bank transfer) and the same room tax. */
+     cash or bank transfer) and room tax on its own tariff. */
+
+  // In India a direct tariff on the other side of the slab line is taxed at the other rate. Only
+  // when the rate typed for the channel is today's: a 0 or an older rate is kept as typed.
+  function directRate(v, tariff) {
+    return v.market === "IN" && v.roomTaxRate === slabRate(v.tariff) ? slabRate(tariff) : v.roomTaxRate;
+  }
 
   function directInput(v, tariff) {
     return {
       tariff: tariff,
-      roomTaxRate: v.roomTaxRate,
+      roomTaxRate: directRate(v, tariff),
       commissionRate: 0n, commissionBase: "net",
       commissionTaxRate: null,
       withholdingRate: 0n, withholdingBase: "net",
@@ -215,12 +224,18 @@
     var ceil = v.tariff;
     var netAt = function (t) { return directChain(v, t).net; };
 
-    if (netAt(ceil) < ota.net) {
+    // The payment fee is charged on the tax too, so just above the slab line the net drops: a tariff
+    // at the line can match the channel where slightly dearer ones do not.
+    var line = RULES.IN.slabTariff;
+    var split = ceil > line && directRate(v, line) !== v.roomTaxRate;
+    var lineWorks = split && netAt(line) >= ota.net;
+
+    if (netAt(ceil) < ota.net && !lineWorks) {
       // Even charging the guest exactly what the channel charges, direct pays less.
       return { ok: false, reason: "direct-costs-more", otaNet: ota.net, matchNet: netAt(ceil) };
     }
 
-    var lo = 0n, hi = ceil;
+    var lo = split && !lineWorks ? line + 1n : 0n, hi = lineWorks ? line : ceil;
     while (lo < hi) {
       var mid = (lo + hi) / 2n;
       if (netAt(mid) >= ota.net) hi = mid; else lo = mid + 1n;
@@ -247,7 +262,8 @@
       ceilTariff: ceil,
       ceilGuest: ota.guest,
       guestRoom: ota.guest - floorChain.guest,      // the most a guest can save
-      ownerRoom: directChain(v, ceil).net - ota.net // the most the owner can gain
+      // the most the owner can gain
+      ownerRoom: (lineWorks && netAt(line) > netAt(ceil) ? netAt(line) : netAt(ceil)) - ota.net
     };
   }
 
@@ -267,13 +283,23 @@
 
   /* ---------- questions about an entry ----------
 
-     Never changes a figure: it says where an entry and today's Indian GST rule part ways. */
+     Never changes a figure: it says where an entry and today's rule part ways. */
 
   function slabRate(tariff) { return tariff <= RULES.IN.slabTariff ? RULES.IN.lowRate : RULES.IN.highRate; }
 
   function notes(v) {
     var out = [];
-    if (v.market !== "IN") return out;
+    if (v.market === "PH") {
+      if (v.roomTaxRate === 3n * RS) {
+        out.push("3% is the percentage tax on your own receipts, not a tax added to the guest's bill. Unless you add it " +
+          "to the bill, enter 0 here and take 3% of the guest total off your net.");
+      }
+      if (v.commissionTaxRate === null && v.roomTaxRate !== 12n * RS) {
+        out.push("The VAT on the commission is left out, so this net is too high. Only a VAT-registered owner, who " +
+          "charges 12%, can claim it back. Tick the box and enter its rate.");
+      }
+      return out;
+    }
     var due = slabRate(v.tariff), limit = formatMoney(RULES.IN.slabTariff, "IN");
     // 0 is a real answer: an owner who is not registered charges no GST.
     if (v.roomTaxRate !== 0n && v.roomTaxRate !== due) {
@@ -286,16 +312,21 @@
         : "A room at " + limit + " a night or less is taxed at 5% without input credit, so you cannot claim it back.") +
         " Tick the box and enter its rate.");
     }
+    if (v.roomTaxRate === 0n) {
+      out.push("0% room tax fits only an owner who is not liable to register for GST. A booking platform then adds and " +
+        "pays the room GST itself (CGST Act s.9(5)), so a guest pays about " +
+        formatMoney(v.tariff + pct(v.tariff, due), "IN") + " there, not " + formatMoney(v.tariff, "IN") +
+        ", and it collects no GST from you at source.");
+    }
     return out;
   }
 
-  // The direct chain uses the room tax rate typed for the channel. In India a direct tariff on
-  // the other side of the slab line is taxed at the other rate.
   function directNote(v, tariff) {
-    if (v.market !== "IN" || v.roomTaxRate === 0n || slabRate(tariff) === slabRate(v.tariff)) return "";
-    return "A direct tariff of " + formatMoney(tariff, "IN") + " is taxed at " + formatRate(slabRate(tariff)) +
-      "%, because the line is " + formatMoney(RULES.IN.slabTariff, "IN") + " a night. The figures here use the " +
-      formatRate(v.roomTaxRate) + "% you typed, so what the guest pays direct is not right at this tariff.";
+    var due = directRate(v, tariff);
+    if (due === v.roomTaxRate) return "";
+    return "A direct tariff of " + formatMoney(tariff, "IN") + " is taxed at " + formatRate(due) + "%, not the " +
+      formatRate(v.roomTaxRate) + "% you typed for the channel: GST is 5% up to " + formatMoney(RULES.IN.slabTariff, "IN") +
+      " a night and 18% above. The direct price here uses " + formatRate(due) + "% at that tariff.";
   }
 
   /* ---------- input reading ----------
@@ -303,6 +334,9 @@
      Blank is not zero. A blank rate means "not entered yet", and the tool shows no net
      at all rather than an authoritative figure built on an assumed rate. An explicit 0
      is a real answer (a zero-commission channel, an unregistered owner) and is accepted. */
+
+  // Rates that belong to one country's law: cleared when the market changes.
+  var MARKET_RATES = ["roomTaxRate", "commissionTaxRate", "withholdingRate"];
 
   var LABELS = {
     tariff: "Room tariff on the channel",
@@ -388,7 +422,7 @@
 
   var api = {
     RS: RS, HUNDRED: HUNDRED, MAX_MONEY: MAX_MONEY, MARKETS: MARKETS, RULES: RULES, BASE_LABEL: BASE_LABEL,
-    LABELS: LABELS,
+    LABELS: LABELS, MARKET_RATES: MARKET_RATES,
     isBlank: isBlank, parseMoney: parseMoney, parseRate: parseRate,
     divRound: divRound, pct: pct, shareOf: shareOf,
     formatMoney: formatMoney, formatRate: formatRate,

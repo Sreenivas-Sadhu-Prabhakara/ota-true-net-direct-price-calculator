@@ -316,7 +316,7 @@
 
         <h2>And the band</h2>
         <p>Your break-even direct price is the lowest price at which a direct booking — no commission, no
-          tax on commission, no collection at source, but your own payment fee and the same room tax —
+          tax on commission, no collection at source, but your own payment fee and the room tax —
           still nets you what the channel nets you. The ceiling is simply what the guest pays on the
           channel today. Between the two, both sides gain; the split is yours to choose.</p>
         <p>The floor is found by solving the direct chain in whole <span class="minorunit">paise</span>,
@@ -336,13 +336,16 @@
           <p><strong>Named rules.</strong> In India the relevant heads are output GST on accommodation,
             GST charged by the channel on its commission (no input credit if your rooms are taxed at
             5%; credit is possible at 18%), and tax collected at source by an e-commerce operator. In
-            the Philippines they are VAT or percentage tax on the room, VAT on the channel's
-            commission, and withholding by the channel. The rates shown beside the fields were checked
+            the Philippines they are VAT on the room, VAT on the channel's commission, and withholding by
+            the channel; the 3% percentage tax of an owner without VAT is not in the chain. The rates shown beside the fields were checked
             on 22 December 2026; the
             <a href="https://github.com/sreenivas-sadhu-prabhakara/ota-true-net-direct-price-calculator#the-named-rules-it-implements">rules
             table</a> links each source. Confirm each one, or ask your accountant, before you price on it.</p>
-          <p><strong>Unregistered owners in India.</strong> The tool does not model a booking where the
-            platform pays the room GST itself because you are not liable to register.</p>
+          <p><strong>Unregistered owners in India.</strong> If you are not liable to register, the
+            platform adds and pays the room GST itself. Enter 0 for room tax: the tool then says roughly
+            what the guest pays there, but the ceiling of the band stays at your tariff.</p>
+          <p><strong>The ₹7,500 line.</strong> When your channel room is taxed at 18% and a direct tariff is
+            ₹7,500 or less, the direct price uses 5%, and the page says so.</p>
           <p><strong>Money.</strong> Every figure is held as whole paise or centavos — never a decimal
             fraction — and every percentage is applied and rounded <em>half away from zero</em> to a
             whole minor unit before the next deduction is taken from it, which is how a commission

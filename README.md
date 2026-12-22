@@ -41,7 +41,7 @@ both of you better off. A single "optimal" price would be a lie — where to sit
 is a commercial judgement, not arithmetic. So the tool computes and names both endpoints:
 
 * **Floor** — the lowest direct price at which a direct booking (no commission, no tax on
-  commission, no collection at source, but your own payment fee and the same room tax) still
+  commission, no collection at source, but your own payment fee and the room tax) still
   nets you exactly what the channel nets you.
 * **Ceiling** — what the guest pays on the channel today.
 
@@ -97,8 +97,9 @@ match them. They live in one place, `RULES` in `assets/net.js`. Checked on 22 De
 | GST on a room, India | 5% without input credit up to ₹7,500 per room per night, 18% with credit above it, from 22 September 2025. Before that 12% and 18% | [GST Council FAQ, Q71, September 2025](https://gstcouncil.gov.in/sites/default/files/2025-09/faq.pdf); [Notification 06/2026-CT(Rate), 27 October 2026](https://www.caalley.com/gst26/cgst-rate-notification-06.pdf) |
 | GST on the channel's commission, India | A cost when your rooms are at 5%; creditable by a registered owner when they are at 18% | same two sources |
 | GST collected at source by an e-commerce operator, CGST Act s.52, India | 0.5% in total of taxable sales, from 10 July 2024 (Notification 15/2024-CT). 1% before | [CGST Act s.52, CBIC](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter10/section52_v1.00.html); [rate, a tax guide](https://taxgst.in/gst-tcs-ecommerce-sellers-section-52/) |
+| Room GST paid by the booking platform itself, India | When the owner is not liable to register: CGST Act s.9(5), Notification 17/2017-CT(Rate), item (ii) | [Notification as amended to 1 January 2019, GST Council](https://gstcouncil.gov.in/sites/default/files/2024-02/17-eco_notification-cgst.pdf); [West Bengal's matching notification, updated to 2026](https://comtax.wb.gov.in/GST/GST_PPU/Services%20through%20ECO%20Consolidated%201141FT_20260416.pdf) |
 | Income tax deducted by an e-commerce operator, India | 0.1% of the gross sale, Income-tax Act 2025 s.393(1) (s.194-O up to 31 March 2026). None for an individual or Hindu undivided family with sales through that operator of ₹5,00,000 a year or less who gave PAN or Aadhaar | [Income-tax Act 2025, gazette](https://egazette.gov.in/WriteReadData/2025/265620.pdf); [rate table](https://taxguru.in/income-tax/tds-rates-income-tax-act-2025-1-april-2026.html) |
-| VAT or percentage tax on a room, Philippines | 12% VAT if VAT-registered or above ₱3,000,000 a year; otherwise 3% percentage tax, unless the owner chose the 8% income tax | [RA 11976 (2024), Tax Code s.108](https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html); [RA 11534 (2021), s.109(CC) and s.116](https://lawphil.net/statutes/repacts/ra2021/ra_11534_2021.html) |
+| VAT on a room, Philippines | 12% VAT if VAT-registered or above ₱3,000,000 a year. Otherwise no VAT: the owner pays 3% percentage tax on gross receipts, unless they chose the 8% income tax. That is not added to the guest's bill and not in the chain | [RA 11976 (2024), Tax Code s.108](https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html); [RA 11534 (2021), s.109(CC) and s.116](https://lawphil.net/statutes/repacts/ra2021/ra_11534_2021.html) |
 | Withholding by online platforms, Philippines | 0.5% of the amount remitted, once yearly receipts from all platforms pass ₱500,000; creditable with BIR Form 2307 | RR 16-2023 as amended by RR 5-2025 (27 February 2025), read through [a law firm note](https://www.aureadalaw.com/post/bir-rmc-no-55-2026-alphalist-deadlines-for-e-marketplace-operators-and-dfsps), not the regulation itself |
 
 Where each head lands in the chain:
@@ -106,7 +107,7 @@ Where each head lands in the chain:
 | Head | Market | Where it lands | What you supply |
 |---|---|---|---|
 | Output tax on the room (GST on accommodation) | India | Charged to the guest on the tariff; remitted by you | the rate — check current rules |
-| VAT, or percentage tax for a non-VAT taxpayer, on the room | Philippines | Charged to the guest on the tariff; remitted by you | the rate — check current rules |
+| VAT on the room (0 for an owner without VAT) | Philippines | Charged to the guest on the tariff; remitted by you | the rate — check current rules |
 | GST charged by the channel on its commission | India | On the commission; a cost unless you can claim input credit (not at the 5% room rate) | the rate, and whether you claim credit |
 | VAT charged by the channel on its commission | Philippines | On the commission; a cost unless you claim input credit | the rate, and whether you claim credit |
 | Tax collected at source by an electronic commerce operator (CGST Act), and income-tax deduction on payments to e-commerce participants | India | Deducted by the channel from the payout, then added back as your credit | the rate and the base — check current rules |
@@ -141,11 +142,15 @@ node --test
   in India the GST collection and the income-tax deduction are separate provisions on
   different bases — run the tool once for each, or enter a combined rate only when both sit on
   the same base. The tool will not pretend one line is two.
-* **The India slab line and your direct price.** The direct figures use the room tax rate you typed
-  for the channel. If the channel tariff is above ₹7,500 and the direct one is not, the tool warns
-  you that the direct room is taxed at 5%, but it does not recalculate.
-* **Unregistered owners in India.** Where you are not liable to register and the platform pays the
-  room GST itself, the chain here does not fit; the tool does not model it.
+* **The India slab line and your direct price.** When the channel room is taxed at 18% and the direct
+  tariff is ₹7,500 or less, the direct price uses 5%, and the page says so. A ₹8,000 room at 18%
+  breaks even direct at a ₹6,278.63 tariff, ₹6,592.56 with 5% tax. If you typed a rate that is not
+  today's (0, or an older 12%), the direct price keeps your rate.
+* **Unregistered owners in India.** Where you are not liable to register, the platform adds and pays
+  the room GST itself. Enter 0: the tool says roughly what the guest pays there, but the ceiling of
+  the band stays at your tariff, so it is lower than it could be.
+* **Owners without VAT in the Philippines.** Enter 0 for room tax. The 3% percentage tax is on your own
+  receipts; the tool does not take it off the net.
 * **Rate parity.** Many channel contracts restrict advertising a public price below the
   channel's. Read yours. This tool does arithmetic; it does not know your contract and it is
   not advice on whether you may use the number it gives you.
