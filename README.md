@@ -143,8 +143,8 @@ node --test
   different bases — run the tool once for each, or enter a combined rate only when both sit on
   the same base. The tool will not pretend one line is two.
 * **The India slab line and your direct price.** When the channel room is taxed at 18% and the direct
-  tariff is ₹7,500 or less, the direct price uses 5%, and the page says so. A ₹8,000 room at 18%
-  breaks even direct at a ₹6,278.63 tariff, ₹6,592.56 with 5% tax. If you typed a rate that is not
+  tariff is ₹7,500 or less, the direct price uses 5%, and the page says so. A ₹8,000 room at 18%, with the
+  worked example's other rates and the commission GST claimed back as credit, breaks even direct at a ₹6,278.63 tariff, ₹6,592.56 with 5% tax. If you typed a rate that is not
   today's (0, or an older 12%), the direct price keeps your rate.
 * **Unregistered owners in India.** Where you are not liable to register, the platform adds and pays
   the room GST itself. Enter 0: the tool says roughly what the guest pays there, but the ceiling of

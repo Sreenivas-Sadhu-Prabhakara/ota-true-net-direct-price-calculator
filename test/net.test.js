@@ -353,3 +353,14 @@ test("evaluate defaults the chosen direct price to the middle of the band", () =
   assert.equal(picked.chosenTariff, M(2900));
   assert.equal(picked.point.direct.tariff, M(2900));
 });
+
+test("an amount never wraps away from its minus sign on a phone", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../assets/accent.css"), "utf8");
+  assert.match(css, /\.breakdown td\.num\{white-space:nowrap\}/);
+});
+
+test("README's 8,000 slab example is the worked example with commission GST claimed back", () => {
+  const r = N.band(v({ tariff: M(8000), roomTaxRate: P(18), commissionTaxRate: null, market: "IN" }));
+  assert.equal(N.formatMoney(r.floorTariff, "IN"), "₹6,278.63");
+  assert.equal(N.formatMoney(r.floorGuest, "IN"), "₹6,592.56");
+});
